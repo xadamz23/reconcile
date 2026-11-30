@@ -1,8 +1,7 @@
-{# Mobile bottom bar: Register, Spending, + (new transaction), Bills, Reconcile.
-   Hidden on desktop. Expects active ("register", "spending", "reconcile", ...) and,
-   on pages with a form panel, new_url (where + loads the form from). Without a panel,
-   + links to /register#new, which app.js acts on once the register loads. Search sits
-   in the masthead and the Overview in its menu. #}
+{# Mobile bottom bar: Register, Spending, Bills, Reconcile. Hidden on desktop. Expects
+   active ("register", "spending", "reconcile", ...) and, on the register, new_url: there a
+   round floating button above the bar's right end loads the new-transaction form from it.
+   Other pages have no such button. Search sits in the masthead and the Overview in its menu. #}
 {% from "_icons.html" import icon %}
 {% macro tab(name, href, label, icon_name) -%}
 <a class="tab" href="{{ href }}"{% if active == name %} aria-current="page"{% endif %}>{{ icon(icon_name) }}<span>{{ label }}</span></a>
@@ -10,12 +9,10 @@
 <nav class="tabbar glass-strong" aria-label="Main" hx-boost="true">
   {{ tab("register", "/register", "Register", "ledger") }}
   {{ tab("spending", "/spending", "Spending", "chart") }}
-  {% if new_url %}
-  <button class="tab-add" type="button" hx-get="{{ new_url }}" hx-target="#panel-body" data-new-txn
-          aria-label="New transaction" title="New transaction (n)">{{ icon('plus') }}</button>
-  {% else %}
-  <a class="tab-add" href="/register#new" aria-label="New transaction">{{ icon('plus') }}</a>
-  {% endif %}
   {{ tab("bills", "/bills", "Bills", "repeat") }}
   {{ tab("reconcile", "/reconcile", "Reconcile", "scale") }}
 </nav>
+{% if active == "register" and new_url %}
+<button class="fab accent" type="button" hx-get="{{ new_url }}" hx-target="#panel-body" data-new-txn
+        aria-label="New transaction" title="New transaction (n)">{{ icon('plus') }}</button>
+{% endif %}

@@ -425,6 +425,12 @@ def tabbar(text):
     return text[start:text.index("</nav>", start)]
 
 
+def fab(text):
+    """The floating New transaction button's opening tag up to data-new-txn, or None."""
+    start = text.find('<button class="fab')
+    return None if start < 0 else text[start:text.index("data-new-txn", start) + len("data-new-txn")]
+
+
 def masthead(text):
     return text[text.index('class="masthead'):text.index("</header>")]
 
@@ -433,10 +439,10 @@ def test_register_tab_bar(ready):
     text = ready.get("/register").text
     bar = tabbar(text)
     assert all(t in bar for t in TABS)
-    assert 'hx-get="/txn/new"' in bar and "data-new-txn" in bar
+    assert "data-new-txn" not in bar and "+" not in bar  # New transaction is the floating button, not a tab
+    assert fab(text) == ('<button class="fab accent" type="button" hx-get="/txn/new" hx-target="#panel-body" data-new-txn')
     assert 'href="/register" aria-current="page"' in bar
     assert "Search" not in bar and 'href="/"' not in bar
-    assert 'class="fab"' not in text
     assert 'aria-label="Close search and clear filters"' in text  # the desktop ✕ stays
 
 
@@ -452,10 +458,16 @@ def test_masthead_search_links_to_register(ready, path):
     assert '<a class="icon-btn only-mobile" href="/register#search" hx-boost="true" aria-label="Search">' in head
 
 
+@pytest.mark.parametrize("path", ["/", "/spending", "/bills", "/reconcile"])
+def test_floating_new_button_is_on_the_register_only(ready, path):
+    text = ready.get(path).text
+    assert fab(text) is None
+    assert 'href="/register#new"' not in tabbar(text)
+
+
 def test_spending_tab_bar(ready):
     bar = tabbar(ready.get("/spending").text)
     assert all(t in bar for t in TABS)
-    assert 'href="/register#new"' in bar
     assert 'href="/spending" aria-current="page"' in bar
 
 
@@ -463,25 +475,22 @@ def test_overview_is_in_the_menu_not_the_tab_bar(ready):
     text = ready.get("/").text
     bar = tabbar(text)
     assert 'href="/"' not in bar and "aria-current" not in bar
-    assert 'href="/register#new"' in bar
     menu = text[text.index('class="menu-pop'):text.index("</header>")]
     assert 'href="/"' in menu
 
 
 def test_reconcile_tab_bar(ready):
     bar = tabbar(ready.get("/reconcile").text)
-    assert 'href="/register#new"' in bar  # no reconcile in progress, so no form panel here
     assert 'href="/reconcile" aria-current="page"' in bar
+    # Even with a reconcile in progress (and so a form panel), phones get no +: only the register has one.
     ready.post("/reconcile/start", data={"end_date": "2026-10-31", "balance": "1000"})
     text = ready.get("/reconcile").text
-    bar = tabbar(text)
-    assert 'hx-get="/txn/new?date=2026-10-31&amp;verified=1"' in bar and "data-new-txn" in bar
-    assert 'class="fab"' not in text
+    assert "data-new-txn" not in tabbar(text) and fab(text) is None
 
 
 def test_tab_bar_order(ready):
     bar = tabbar(ready.get("/spending").text)
-    order = ['href="/register"', 'href="/spending"', 'href="/register#new"', 'href="/bills"', 'href="/reconcile"']
+    order = ['href="/register"', 'href="/spending"', 'href="/bills"', 'href="/reconcile"']
     assert [bar.index(t) for t in order] == sorted(bar.index(t) for t in order)
 
 

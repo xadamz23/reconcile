@@ -37,6 +37,10 @@
   --radius-m: 14px;
   --radius-l: 18px;
   --safe-b: env(safe-area-inset-bottom, 0px);
+  /* The tab bar's gap to the screen edge (or home indicator), and the register's + floating 14px above it. */
+  --tabbar-b: max(0.75rem, calc(var(--safe-b) + 0.375rem));
+  --fab: 60px;
+  --fab-b: calc(var(--tabbar-b) + 64px + 14px);
   --safe-t: env(safe-area-inset-top, 0px);
 
   color-scheme: dark;
@@ -384,8 +388,9 @@ button { cursor: pointer; }
 /* ---------- Ledger rows ---------- */
 
 .ledger-head { display: none; }
-/* Room below the last card for the mobile tab bar. */
+/* Room below the last card for the mobile tab bar (and on the register, the + above it). */
 .register, .reconcile, .spending, .bills, .overview { padding-bottom: calc(6rem + var(--safe-b)); }
+.register { padding-bottom: calc(var(--fab-b) + var(--fab) + 1rem); }
 
 .txn {
   position: relative;
@@ -471,19 +476,17 @@ button.mark:hover .icon { border-color: var(--dep); }
 
 /* ---------- Tab bar (mobile) ---------- */
 
-/* Register, Spending, +, Bills, Reconcile under the thumb. A glass panel floating
+/* Register, Spending, Bills, Reconcile under the thumb. A glass panel floating
    clear of the screen edges (and the home indicator), sized to its tabs and centered.
    The current tab is a soft white glass tile with an accent-colored icon (as in
-   atmos and watchlist), with no outline, so the + stays the only outlined shape in the
-   bar. The + is a flat accent-outline capsule, tall and narrow so it takes little width
-   from the tabs while staying an easy target, in a column wider than it so it has clear
-   space either side of its neighbours (and of the current tab's tile). Rounded corners rather than pill ends, so the
-   ends don't curve in beside the outer tabs. 64px tall, matching atmos. */
+   atmos and watchlist). New transaction isn't in the bar: the register has the round
+   .fab above its right end. Rounded corners rather than pill ends, so the ends don't
+   curve in beside the outer tabs. 64px tall, matching atmos. */
 .tabbar {
   position: fixed; z-index: 25;
   left: 50%; transform: translateX(-50%);
-  bottom: max(0.75rem, calc(var(--safe-b) + 0.375rem));
-  display: grid; grid-template-columns: 4.25rem 4.25rem 3.125rem 4.25rem 4.25rem; gap: 3px; align-items: center;
+  bottom: var(--tabbar-b);
+  display: grid; grid-template-columns: repeat(4, 4.5rem); gap: 3px; align-items: center;
   height: 64px; padding: 6px;
   border-radius: 24px;
 }
@@ -504,20 +507,24 @@ button.mark:hover .icon { border-color: var(--dep); }
   background: rgba(255, 255, 255, 0.16);
 }
 .tab[aria-current="page"] .icon, .tab[aria-pressed="true"] .icon { color: var(--accent-text); }
-.tab-add {
-  justify-self: center;
+/* The register's New transaction: a round accent button floating above the tab bar's right end. Outside main,
+   like the tab bar, and under the panel (z-index 40). */
+.fab {
+  position: fixed; z-index: 25;
+  right: 1.125rem; bottom: var(--fab-b);
+  width: var(--fab); height: var(--fab); padding: 0;
   display: grid; place-items: center;
-  width: 2.125rem; height: 2.875rem; padding: 0;
-  border-radius: 17px;
-  border: 1.5px solid color-mix(in srgb, var(--accent-text) 55%, transparent);
-  background: transparent;
-  color: var(--accent-text);
+  border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 50%;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  transition: filter 150ms, transform 150ms;
 }
-.tab-add:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-.tab-add:active { background: color-mix(in srgb, var(--accent-text) 12%, transparent); }
-.tab-add .icon { width: 1.25rem; height: 1.25rem; }
+/* .accent's glow is sized for buttons in the page; floating over it needs a deeper drop to read as above it. */
+.fab.accent { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 28px -4px rgba(var(--accent-glow), 0.6), 0 6px 16px rgba(0, 0, 0, 0.45); }
+.fab:active { transform: scale(0.94); }
+.fab:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.fab .icon { width: 1.625rem; height: 1.625rem; stroke-width: 2.25; }
+@media (prefers-reduced-motion: reduce) { .fab { transition: none; } }
 
 /* ---------- Panel (transaction form) ---------- */
 
@@ -1256,7 +1263,9 @@ button.mark:hover .icon { border-color: var(--dep); }
   /* The keyboard resizes the page (interactive-widget=resizes-content), so the
      fixed tab bar would sit on top of it while typing. Date inputs open a picker
      instead of the keyboard, so they keep the bar. */
-  body:has(input:not([type="radio"], [type="checkbox"], [type="date"]):focus, textarea:focus) .tabbar { display: none; }
+  body:has(input:not([type="radio"], [type="checkbox"], [type="date"]):focus, textarea:focus) :is(.tabbar, .fab) { display: none; }
+  /* Toasts clear the register's + too. */
+  body:has(.fab) .toast { bottom: calc(var(--fab-b) + var(--fab) + 0.75rem); }
   .rec-actions { width: 100%; }
   .rec-actions .btn { flex: 1; }
   /* The period pills span the card width, like the cards under them. */
@@ -1342,7 +1351,7 @@ button.mark:hover .icon { border-color: var(--dep); }
   .filters, .filters.is-open { display: block; }
   .filters-text .field-amount { flex-basis: 11rem; }
 
-  .tabbar { display: none; }
+  .tabbar, .fab { display: none; }
   .toast { bottom: calc(1.5rem + var(--safe-b)); }
   .register, .spending, .reconcile, .bills, .overview { padding-bottom: calc(2rem + var(--safe-b)); }
   .rec-summary { top: 0.75rem; }

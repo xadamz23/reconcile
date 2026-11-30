@@ -64,8 +64,8 @@
       return;
     }
     if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
-    // The desktop New transaction button or the tab bar's + (one is always hidden,
-    // but click() still works).
+    // The desktop New transaction button or the register's floating + (one is always
+    // hidden, but click() still works).
     const add = document.querySelector("[data-new-txn]");
     if (e.key === "n" && add) {
       e.preventDefault();
