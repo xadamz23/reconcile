@@ -329,6 +329,22 @@
         this.items = items.filter((p) => p.toLowerCase() !== this.value.trim().toLowerCase() || items.length > 1);
         this.active = -1;
         this.open = this.items.length > 0 && document.activeElement === this.$root.querySelector("input");
+        if (this.open) this.lift();
+      },
+      // Phones: scroll the sheet so Payee sits just under its bar, leaving the
+      // suggestions everything between it and the keyboard. Runs on focus and again
+      // when the list opens, since the keyboard arrives after focus and resizes the
+      // page. The sheet gets the room to scroll from CSS (.payee-field in app.css).
+      lift() {
+        if (!window.matchMedia("(max-width: 899.98px)").matches) return;
+        const panel = this.$root.closest(".panel");
+        if (!panel) return;
+        requestAnimationFrame(() => {
+          const bar = panel.querySelector(".panel-bar");
+          const under = bar ? bar.getBoundingClientRect().bottom : panel.getBoundingClientRect().top;
+          const by = this.$root.getBoundingClientRect().top - under - 12;
+          if (Math.abs(by) > 1) panel.scrollTop += by;
+        });
       },
       move(step) {
         if (!this.open) return this.fetch();

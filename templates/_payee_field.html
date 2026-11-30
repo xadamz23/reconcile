@@ -1,9 +1,9 @@
 {# Payee combobox, shared by the transaction and bill forms. Expects form and errors. #}
-<div class="field{{ ' has-error' if errors.payee }}" x-data='payeeBox({{ form.payee | tojson }})' @click.outside="close()">
+<div class="field payee-field{{ ' has-error' if errors.payee }}" x-data='payeeBox({{ form.payee | tojson }})' @click.outside="close()">
   <label class="field-label" for="payee">Payee</label>
   <input id="payee" class="glass-input" name="payee" x-model="value" autocomplete="off" required
          role="combobox" aria-autocomplete="list" aria-controls="payee-list" :aria-expanded="open"
-         @input.debounce.150ms="fetch()" @focus="fetch()"
+         @input.debounce.150ms="fetch()" @focus="lift(); fetch()"
          @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)"
          @keydown.enter="if (open && active >= 0) { $event.preventDefault(); pick(items[active]) }"
          @keydown.escape="if (open) { $event.stopPropagation(); close() }">
