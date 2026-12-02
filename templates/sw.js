@@ -5,7 +5,7 @@ const PRECACHE = {{ precache | safe }};
 // Pages saved for reading offline. Not versioned, so they outlive an update (their old
 // asset URLs fall back to the current files, below).
 const PAGES = "reconcile-pages";
-const SAVED = new Set(["/", "/register", "/bills", "/spending", "/reconcile"]);
+const SAVED = new Set(["/", "/register", "/bills", "/spending", "/reconcile", "/joint"]);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -111,6 +111,30 @@ MIGRATIONS = [
         note         TEXT
     );
     """,
+    # Joint bills: a separate joint account (not this register) that both partners pay into
+    # from every paycheck. joint_deposits is who pays in and how often they're paid (payday
+    # is one known payday, for pay every 2 weeks or every week); joint_bills is what the
+    # account pays, as billed, every N months. The cushion is the joint_cushion_cents setting.
+    """
+    CREATE TABLE joint_deposits (
+        id           INTEGER PRIMARY KEY,
+        position     INTEGER NOT NULL,
+        name         TEXT NOT NULL DEFAULT '',
+        amount_cents INTEGER NOT NULL DEFAULT 0 CHECK (amount_cents >= 0),
+        schedule     TEXT NOT NULL DEFAULT 'semimonthly'
+                     CHECK (schedule IN ('semimonthly', 'biweekly', 'weekly', 'monthly')),
+        payday       TEXT
+    );
+    CREATE TABLE joint_bills (
+        id           INTEGER PRIMARY KEY,
+        position     INTEGER NOT NULL,
+        name         TEXT NOT NULL DEFAULT '',
+        amount_cents INTEGER NOT NULL DEFAULT 0 CHECK (amount_cents >= 0),
+        every        INTEGER NOT NULL DEFAULT 1 CHECK (every IN (1, 2, 3, 6, 12)),
+        estimate     INTEGER NOT NULL DEFAULT 0,
+        note         TEXT
+    );
+    """,
 ]
 
 

@@ -94,6 +94,44 @@ class PlanLine:
             raise ValueError("Amount is out of range")
 
 
+JOINT_SCHEDULES = ("semimonthly", "biweekly", "weekly", "monthly")
+JOINT_EVERY = (1, 2, 3, 6, 12)
+
+
+@dataclass
+class JointDeposit:
+    name: str  # may be blank: Add person saves before anything is typed
+    amount_cents: int  # put into the joint account from each paycheck
+    schedule: str  # how often they're paid: one of JOINT_SCHEDULES
+    payday: str | None  # one known payday (YYYY-MM-DD), for biweekly or weekly pay
+
+    def __post_init__(self) -> None:
+        self.name = clean_text(self.name) or ""
+        if not 0 <= self.amount_cents <= MAX_CENTS:
+            raise ValueError("Amount is out of range")
+        if self.schedule not in JOINT_SCHEDULES:
+            raise ValueError(f"No such schedule: {self.schedule!r}")
+        if self.payday is not None:
+            self.payday = Date.fromisoformat(self.payday).isoformat()
+
+
+@dataclass
+class JointBill:
+    name: str  # may be blank, like a new deposit
+    amount_cents: int  # as billed, every `every` months
+    every: int  # one of JOINT_EVERY
+    estimate: bool  # the amount is a guess (a utility that varies)
+    note: str | None
+
+    def __post_init__(self) -> None:
+        self.name = clean_text(self.name) or ""
+        self.note = clean_text(self.note)
+        if not 0 <= self.amount_cents <= MAX_CENTS:
+            raise ValueError("Amount is out of range")
+        if self.every not in JOINT_EVERY:
+            raise ValueError(f"Not a billing interval: {self.every!r}")
+
+
 # --- Settings / setup ---
 
 
@@ -594,6 +632,46 @@ def save_plan(conn: sqlite3.Connection, lines: list[PlanLine]) -> None:
             "INSERT INTO plan_lines (position, label, amount_cents, note) VALUES (?, ?, ?, ?)",
             [(i, line.label, line.amount_cents, line.note) for i, line in enumerate(lines)],
         )
+
+
+# --- Joint bills ---
+
+JOINT_CUSHION = "joint_cushion_cents"
+
+
+def joint_deposits(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT name, amount_cents, schedule, payday FROM joint_deposits ORDER BY position, id"
+    ).fetchall()
+
+
+def joint_bills(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT name, amount_cents, every, estimate, note FROM joint_bills ORDER BY position, id"
+    ).fetchall()
+
+
+def joint_cushion(conn: sqlite3.Connection) -> int:
+    return int(get_setting(conn, JOINT_CUSHION, "0"))
+
+
+def save_joint(conn: sqlite3.Connection, deposits: list[JointDeposit], bills: list[JointBill], cushion_cents: int) -> None:
+    """Replace the whole page, as Plan does: the page sends everything on each change."""
+    if not 0 <= cushion_cents <= MAX_CENTS:
+        raise ValueError("Amount is out of range")
+    with conn:
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute("DELETE FROM joint_deposits")
+        conn.executemany(
+            "INSERT INTO joint_deposits (position, name, amount_cents, schedule, payday) VALUES (?, ?, ?, ?, ?)",
+            [(i, d.name, d.amount_cents, d.schedule, d.payday) for i, d in enumerate(deposits)],
+        )
+        conn.execute("DELETE FROM joint_bills")
+        conn.executemany(
+            "INSERT INTO joint_bills (position, name, amount_cents, every, estimate, note) VALUES (?, ?, ?, ?, ?, ?)",
+            [(i, b.name, b.amount_cents, b.every, int(b.estimate), b.note) for i, b in enumerate(bills)],
+        )
+        set_setting(conn, JOINT_CUSHION, str(cushion_cents))
 
 
 # --- Bills ---

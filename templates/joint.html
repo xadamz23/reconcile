@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon, sprite %}
+{# Joint bills: a separate joint account the two of you pay into from every paycheck.
+   Unlike the rest of the app it's a light accountant's pad (Plan's paper and inks), laid
+   as a sheet on the dark desk. joint.js draws the rows from #jb-data, does the sums as
+   you type and saves everything on each change. See app/routes/joint.py. #}
+{% block title %}Joint bills{% endblock %}
+{% block body_class %}page-joint{% endblock %}
+{% block body %}
+{{ sprite(['grip', 'close', 'pencil', 'check']) }}
+<div class="shell">
+  {% with active = "joint" %}{% include "_sidebar.html" %}{% endwith %}
+  <main class="joint">
+    {% with page_title = "Joint bills" %}{% include "_masthead.html" %}{% endwith %}
+
+    <div class="jb" id="jb">
+      <p class="jb-saved" id="jb-saved" role="status" aria-live="polite"></p>
+
+      <div class="jb-tiles">
+        <div class="jb-tile">
+          <p class="jb-t-label">Deposits in a typical month</p>
+          <p class="jb-t-num jb-in-ink" id="jb-t-in"></p>
+          <p class="jb-t-cap" id="jb-t-in-cap"></p>
+        </div>
+        <div class="jb-tile">
+          <p class="jb-t-label">Bills + cushion</p>
+          <p class="jb-t-num jb-out-ink" id="jb-t-need"></p>
+          <p class="jb-t-cap" id="jb-t-need-cap"></p>
+        </div>
+        <div class="jb-tile">
+          <p class="jb-t-label">Difference</p>
+          <p class="jb-t-num" id="jb-t-diff"></p>
+          <p class="jb-t-cap" id="jb-t-diff-cap"></p>
+        </div>
+        {# The deposit is what you'd change, so this tile opens the verdict: the sum behind
+           the Difference, and the per-paycheck deposit that covers a typical month. #}
+        <div class="jb-tile-wrap">
+          <button class="jb-tile is-trigger" type="button" id="jb-verdict-btn" aria-expanded="false" aria-controls="jb-pop">
+            <span class="jb-t-label">Per paycheck, each</span>
+            <span class="jb-t-num" id="jb-t-pp"></span>
+            <span class="jb-t-cap"><span id="jb-t-pp-cap"></span><span class="jb-more">See the math{{ icon('chevron') }}</span></span>
+          </button>
+          <div class="jb-pop" id="jb-pop" role="dialog" aria-labelledby="jb-v-head" tabindex="-1" hidden>
+            <div class="jb-calc">
+              <span>Deposits in a typical month</span><span class="jb-num jb-in-ink" id="jb-p-in"></span>
+              <span>Bills + cushion</span><span class="jb-num jb-out-ink" id="jb-p-need"></span>
+              <span class="jb-calc-total" id="jb-p-label"></span><span class="jb-num jb-calc-total" id="jb-p-diff"></span>
+            </div>
+            <h2 class="jb-v-head" id="jb-v-head"></h2>
+            <p class="jb-v-fix" id="jb-v-fix"></p>
+            <button class="jb-apply" type="button" id="jb-apply" hidden></button>
+            <p class="jb-v-year" id="jb-v-year"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="jb-spread">
+        <section class="jb-page jb-in" aria-labelledby="jb-in-h">
+          <h2 class="jb-page-h" id="jb-in-h">Coming in <small>in a typical month</small></h2>
+          <div class="jb-row jb-cols jb-person-main" aria-hidden="true"><span>Who</span><span class="r">Per paycheck</span><span class="jb-amt-col"><span>Per month</span></span><span></span></div>
+          <div id="jb-people"></div>
+          <div class="jb-add-row"><button class="jb-add" type="button" id="jb-add-person">{{ icon('plus') }}Add person</button></div>
+          <div class="jb-totals jb-in-totals">
+            <div class="jb-row jb-sub jb-big"><span class="jb-label">Deposits in a typical month</span><span class="jb-amt-col"><span class="jb-num" id="jb-in-typical"></span></span></div>
+            <div class="jb-row jb-soft"><span class="jb-label">Averaged over a year</span><span class="jb-amt-col"><span class="jb-num" id="jb-in-year"></span></span></div>
+          </div>
+
+          <div class="jb-strip-wrap">
+            <h3>The next 12 months</h3>
+            <p class="jb-strip-sub">Deposits each month against bills + cushion.</p>
+            <div class="jb-strip" id="jb-strip"></div>
+            <div class="jb-months" id="jb-months" aria-hidden="true"></div>
+            <p class="jb-legend"><span><i class="jb-l-need"></i><span id="jb-need-legend">Bills + cushion</span></span><span><i class="jb-l-three"></i>A month with an extra paycheck</span></p>
+          </div>
+        </section>
+
+        <section class="jb-page jb-out" aria-labelledby="jb-out-h">
+          <h2 class="jb-page-h" id="jb-out-h">Going out <small>per month</small></h2>
+          <div class="jb-row jb-cols jb-bill-main" aria-hidden="true"><span></span><span>Bill</span><span class="r">Billed</span><span>How often</span><span class="jb-amt-col"><span>Per month</span></span><span></span></div>
+          <div id="jb-bills"></div>
+          <div class="jb-add-row"><button class="jb-add" type="button" id="jb-add-bill">{{ icon('plus') }}Add bill</button></div>
+          <div class="jb-totals jb-out-totals">
+            <div class="jb-row jb-sub"><span class="jb-label" id="jb-bill-count">Bills</span><span class="jb-amt-col"><span class="jb-num" id="jb-out-bills"></span></span></div>
+            <div class="jb-row jb-cushion"><label class="jb-label" for="jb-cushion">Cushion</label><span class="jb-amt-col"><input class="jb-cell jb-money" id="jb-cushion" data-f="cents" inputmode="numeric" autocomplete="off"></span></div>
+            <div class="jb-row jb-sub jb-big"><span class="jb-label">Bills + cushion</span><span class="jb-amt-col"><span class="jb-num" id="jb-out-need"></span></span></div>
+          </div>
+        </section>
+      </div>
+    </div>
+    <script id="jb-data" type="application/json">{{ data | tojson }}</script>
+  </main>
+
+  {% with active = "joint" %}{% include "_tabbar.html" %}{% endwith %}
+</div>
+{% endblock %}

@@ -389,7 +389,7 @@ button { cursor: pointer; }
 
 .ledger-head { display: none; }
 /* Room below the last card for the mobile tab bar (and on the register, the + above it). */
-.register, .reconcile, .spending, .bills, .overview { padding-bottom: calc(6rem + var(--safe-b)); }
+.register, .reconcile, .spending, .bills, .overview, .joint { padding-bottom: calc(6rem + var(--safe-b)); }
 .register { padding-bottom: calc(var(--fab-b) + var(--fab) + 1rem); }
 
 .txn {
@@ -1359,7 +1359,7 @@ button.mark:hover .icon { border-color: var(--dep); }
 
   .tabbar, .fab { display: none; }
   .toast { bottom: calc(1.5rem + var(--safe-b)); }
-  .register, .spending, .reconcile, .bills, .overview { padding-bottom: calc(2rem + var(--safe-b)); }
+  .register, .spending, .reconcile, .bills, .overview, .joint { padding-bottom: calc(2rem + var(--safe-b)); }
   .rec-summary { top: 0.75rem; }
   /* Beside the review card the list is narrower than main, so its rows switch to columns
      by its own width: the list column is a ledger container too. */
@@ -1493,6 +1493,257 @@ button.mark:hover .icon { border-color: var(--dep); }
   .spend-n::before { content: none; }
   .spend-n-unit { display: none; }
   .spend-bar { height: 0.875rem; border-radius: 3px; }
+}
+
+/* ---------- Joint bills ---------- */
+
+/* A light accountant's pad laid on the dark desk, in Plan's paper and inks (plan.css) rather
+   than glass, so the joint account never reads as this register. Red ink is money out, green
+   money in, and the blue pen marks actions. Single rules sit over subtotals and double rules
+   under final figures. Flat: no blur. The pad is its own size container: its rows go to
+   columns, and its two pages side by side, by its own width. */
+.jb {
+  --paper: #eef2e6;
+  --paper-hi: #f7f9f2;
+  --rule: #c6d5b9;
+  --rule-strong: #8fae82;
+  --ink: #1c2620;
+  --ink-soft: #46564b;
+  --ink-faint: #5f6f63; /* still AA on the paper */
+  --red: #b42318;
+  --pen: #1f4fa3;
+  --ok: #2f6b3a;
+  --jb-row: 2.25rem;
+  --jb-month: 7.75rem;
+  --jb-del: 2.25rem;
+  container: jb / inline-size;
+  margin: 0.75rem var(--card-inset) 0; padding: 0.375rem 0.75rem 1.25rem;
+  background: var(--paper); color: var(--ink); color-scheme: light;
+  border-radius: var(--radius-l);
+}
+.jb :focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; border-radius: 0; }
+.jb .icon { width: 1.125rem; height: 1.125rem; flex: none; }
+.jb-in-ink { color: var(--ok); }
+.jb-out-ink { color: var(--red); }
+.jb-num { font-variant-numeric: lining-nums; text-align: right; font-weight: 700; }
+
+.jb-saved { display: flex; justify-content: flex-end; align-items: center; gap: 0.25rem; min-height: 1.5rem; font-size: 0.8125rem; color: var(--ink-faint); }
+.jb-saved .icon { width: 0.95rem; height: 0.95rem; }
+.jb-saved.is-done { color: var(--ok); }
+.jb-saved.is-error { color: var(--red); font-weight: 600; }
+
+/* Tiles: the four figures at a glance. The last one opens the verdict. */
+.jb-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; padding-bottom: 1rem; border-bottom: 2px solid var(--rule-strong); }
+.jb-tile {
+  display: flex; flex-direction: column; align-items: flex-start; min-width: 0;
+  padding: 0.75rem 0.875rem; background: var(--paper-hi); color: var(--ink); text-align: left;
+  border: 1px solid var(--rule); border-radius: 0.75rem; box-shadow: 0 1px 3px rgba(28, 38, 32, 0.08);
+}
+.jb-t-label { font-size: 0.8125rem; font-weight: 600; color: var(--ink-soft); }
+.jb-t-num { margin-top: 0.125rem; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: lining-nums; }
+.jb-t-cap { display: flex; flex-wrap: wrap; gap: 0.125rem 0.625rem; margin-top: 0.25rem; font-size: 0.8125rem; color: var(--ink-faint); }
+.jb-tile-wrap { position: relative; min-width: 0; }
+.jb-tile.is-trigger { width: 100%; height: 100%; cursor: pointer; transition: border-color 150ms; }
+.jb-tile.is-trigger:hover, .jb-tile.is-trigger[aria-expanded="true"] { border-color: var(--pen); }
+.jb-more { display: inline-flex; align-items: center; gap: 0.125rem; color: var(--pen); font-weight: 700; }
+.jb .jb-more .icon { width: 0.95rem; height: 0.95rem; transition: transform 150ms; }
+.jb-tile[aria-expanded="true"] .jb-more .icon { transform: rotate(180deg); }
+
+/* The verdict: the sum behind the Difference, then what to change, under the double rule. */
+.jb-pop {
+  position: absolute; z-index: 5; top: calc(100% + 0.5rem); right: 0; width: min(28rem, calc(100vw - 2rem));
+  padding: 1.125rem 1.25rem 1.25rem; background: var(--paper-hi); color: var(--ink);
+  border: 1px solid var(--rule-strong); border-top: 4px double var(--ink); border-radius: 0 0 0.5rem 0.5rem;
+  box-shadow: 0 10px 28px rgba(28, 38, 32, 0.22);
+}
+.jb-pop[hidden] { display: none; }
+.jb-pop:focus { outline: none; }
+.jb-calc { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 1.5rem; margin-bottom: 1rem; font-size: 0.9375rem; color: var(--ink-soft); }
+.jb-calc-total { padding-top: 0.375rem; border-top: 1.5px solid var(--ink); color: var(--ink); font-weight: 800; }
+.jb-calc .jb-num.jb-calc-total { padding-bottom: 0.125rem; border-bottom: 4px double currentColor; }
+.jb-v-head { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+.jb-v-fix { margin-top: 0.5rem; }
+.jb-apply {
+  display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 1rem; padding: 0 1rem;
+  border: 0; border-radius: 0.375rem; background: var(--pen); color: #fff; font-weight: 700;
+}
+.jb-apply:hover { background: #183f84; }
+.jb-apply[hidden] { display: none; }
+.jb-v-year { margin-top: 1.25rem; padding-top: 0.75rem; border-top: 1px solid var(--rule-strong); font-size: 0.875rem; color: var(--ink-soft); }
+.jb-v-year:empty { display: none; }
+
+/* The two pages: Coming in, Going out. */
+.jb-spread { display: grid; }
+.jb-page { min-width: 0; padding-bottom: 0.5rem; }
+.jb-page-h { display: flex; align-items: baseline; gap: 0.5rem; padding: 1rem 0.625rem 0.375rem; font-size: 1.0625rem; font-weight: 800; }
+.jb-page-h small { font-size: 0.875rem; font-weight: 500; color: var(--ink-faint); }
+
+.jb-row { display: grid; align-items: center; min-height: var(--jb-row); border-bottom: 1px solid var(--rule); }
+.jb-cols { display: none; min-height: 2rem; font-size: 0.8125rem; font-weight: 600; color: var(--ink-soft); border-bottom-color: var(--rule-strong); }
+.jb-cols > span { padding-inline: 0.625rem; }
+.jb-cols .r { text-align: right; }
+.jb .line { position: relative; border-bottom: 1px solid var(--rule); }
+.jb .line > .jb-row { border-bottom: 0; }
+.jb-amt-col { grid-area: month; align-self: stretch; display: flex; align-items: center; justify-content: flex-end; }
+.jb-amt-col > span { padding-inline: 0.625rem; }
+
+.jb-cell {
+  width: 100%; min-width: 0; height: calc(var(--jb-row) - 1px); padding: 0 0.625rem;
+  border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; outline: none;
+}
+.jb-cell:focus { background: var(--paper-hi); box-shadow: inset 0 0 0 2px var(--pen); }
+.jb-cell::placeholder { color: var(--ink-faint); }
+.jb-money { text-align: right; font-variant-numeric: lining-nums; }
+.jb-select {
+  appearance: none; cursor: pointer; padding-right: 1.5rem; color: var(--ink-soft);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6f63' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 0.375rem center / 1rem;
+}
+.jb-select:hover { color: var(--ink); }
+
+.jb-del, .jb-grip, .jb-note-btn {
+  display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0;
+  border: 0; background: none; color: var(--ink-faint);
+}
+.jb-del { grid-area: del; justify-self: center; }
+.jb-del:hover { color: var(--red); }
+.jb .jb-del .icon { width: 1rem; height: 1rem; }
+.jb-grip { grid-area: grip; display: none; cursor: grab; justify-self: center; }
+.jb .jb-grip .icon, .jb .jb-note-btn .icon { width: 0.95rem; height: 0.95rem; }
+.jb-note-btn { display: none; flex: none; width: 1.75rem; height: 1.75rem; }
+.jb-note-btn:hover { color: var(--pen); }
+
+/* Coming in: name, per paycheck and remove on one line (per month joins them at width),
+   then how often they're paid, their paychecks in a year and, for pay every 2 weeks or
+   every week, one payday to count from. */
+.jb-person-main { grid-template-columns: minmax(0, 1fr) 8rem var(--jb-del); grid-template-areas: "name amt del"; }
+.jb-person-main > .jb-name { grid-area: name; }
+.jb-person-main > .jb-money { grid-area: amt; }
+.jb-person-main > .jb-amt-col { display: none; }
+.jb-person .jb-name { font-weight: 700; }
+.jb-person .jb-money, .jb-person .jb-num, .jb-in-totals .jb-num { color: var(--ok); font-weight: 700; }
+.jb-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.875rem; padding: 0 0.625rem 0.5rem; font-size: 0.875rem; color: var(--ink-faint); }
+.jb-hint b { color: var(--ink); font-weight: 600; }
+.jb-hint label { display: inline-flex; align-items: center; gap: 0.375rem; }
+.jb-hint .jb-select, .jb-date {
+  height: 2rem; padding-block: 0; border: 0; border-bottom: 1px solid var(--rule-strong); border-radius: 0;
+  font: inherit; color: var(--ink); background-color: transparent;
+}
+.jb-hint .jb-select { padding-left: 0.25rem; }
+.jb-date { padding-inline: 0.25rem; }
+.jb-hint .jb-select:focus, .jb-date:focus { outline: none; background-color: var(--paper-hi); box-shadow: 0 0 0 2px var(--pen); }
+
+/* Going out: on a phone the bill and its monthly share on one line, how often and the
+   amount on each bill under it. */
+.jb-bill-main {
+  grid-template-columns: minmax(0, 1fr) auto var(--jb-del);
+  grid-template-areas: "name month del" "every billed .";
+}
+.jb-name-cell { grid-area: name; display: flex; align-items: center; min-width: 0; }
+.jb-bill .jb-name { flex: 1; font-weight: 600; }
+.jb-billed { grid-area: billed; width: 7.5rem; color: var(--ink-soft); }
+.jb-bill.is-monthly .jb-billed { color: var(--ink-faint); }
+.jb-every { grid-area: every; }
+.jb-bill .jb-num, .jb-out-totals .jb-num, .jb-cushion .jb-money { color: var(--red); }
+.jb-est {
+  display: none; flex: none; margin-right: 0.25rem; padding: 0.0625rem 0.4375rem;
+  border: 1px solid transparent; border-radius: 999px; background: none;
+  color: var(--ink-faint); font-size: 0.75rem; font-weight: 600;
+}
+.jb-est[aria-pressed="true"] { display: block; border-color: var(--rule-strong); color: var(--ink-soft); font-style: italic; }
+.jb-est:hover { border-color: var(--rule-strong); }
+.jb-bill:focus-within .jb-est { display: block; }
+.jb-bill:focus-within:not(.has-note, .is-noting) .jb-note-btn { display: grid; }
+.jb-note-row { display: none; padding-bottom: 0.25rem; }
+.jb-bill:is(.has-note, .is-noting) .jb-note-row { display: block; }
+.jb-note { height: 1.875rem; font-size: 0.9375rem; color: var(--ink-soft); }
+.jb-bill.is-dragging { opacity: 0.4; }
+.jb-bill.drop-before::before, .jb-bill.drop-after::after { content: ""; position: absolute; left: 0; right: 0; height: 2px; background: var(--pen); }
+.jb-bill.drop-before::before { top: -1px; }
+.jb-bill.drop-after::after { bottom: -1px; }
+
+.jb-add-row { padding: 0.25rem 0; }
+.jb-add { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.25rem; padding: 0 0.625rem; border: 0; background: none; color: var(--pen); font-weight: 600; }
+.jb-add:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Totals, written in the per-month column as on paper: a single rule over each subtotal. */
+.jb-totals .jb-row { grid-template-columns: minmax(0, 1fr) auto; padding-right: var(--jb-del); border-bottom: 0; }
+.jb-label { padding-inline: 0.625rem; color: var(--ink-soft); }
+.jb-totals .jb-amt-col { grid-area: auto; }
+.jb-totals .jb-amt-col > span { min-width: var(--jb-month); }
+.jb-sub .jb-amt-col > span { padding-block: 0.5rem; border-top: 1.5px solid var(--ink); }
+.jb-big .jb-label { color: var(--ink); font-size: 1.0625rem; font-weight: 800; }
+.jb-big .jb-num { font-size: 1.25rem; font-weight: 800; }
+.jb-soft .jb-label, .jb-totals .jb-soft .jb-num { color: var(--ink-faint); font-weight: 500; }
+.jb-cushion .jb-amt-col { width: var(--jb-month); }
+.jb-cushion .jb-money { font-weight: 700; border-bottom: 1px dashed var(--rule-strong); }
+
+/* The next 12 months: a bar of what goes in each month against a dashed line at bills +
+   cushion, with how far over or short above each. Months with an extra paycheck are darker. */
+.jb-strip-wrap { margin-top: 1.5rem; padding-inline: 0.625rem; }
+.jb-strip-wrap h3 { margin: 0; font-size: 1rem; font-weight: 800; }
+.jb-strip-sub { font-size: 0.875rem; color: var(--ink-faint); }
+.jb-strip { position: relative; display: grid; grid-template-columns: repeat(12, 1fr); gap: 0.25rem; height: 6.5rem; margin-top: 1.75rem; border-bottom: 1.5px solid var(--ink); }
+.jb-mo { position: relative; display: flex; flex-direction: column; justify-content: flex-end; }
+.jb-bar { background: #d7e2cc; border-top: 2px solid var(--ok); }
+.jb-mo.is-short .jb-bar { border-top-color: var(--red); }
+.jb-mo.is-extra .jb-bar { background: #b9cfab; }
+.jb-diff { position: absolute; left: -0.25rem; right: -0.25rem; text-align: center; font-size: 0.6875rem; font-weight: 700; white-space: nowrap; }
+.jb-need-line { position: absolute; left: -0.25rem; right: -0.25rem; border-top: 2px dashed var(--red); pointer-events: none; }
+.jb-months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 0.25rem; margin-top: 0.375rem; font-size: 0.75rem; text-align: center; color: var(--ink-soft); }
+.jb-months b { display: block; font-size: 0.6875rem; font-weight: 600; color: var(--ink-faint); }
+.jb-months .is-extra { color: var(--ink); font-weight: 700; }
+.jb-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin-top: 0.75rem; font-size: 0.8125rem; color: var(--ink-faint); }
+.jb-legend i { display: inline-block; width: 0.875rem; height: 0.625rem; margin-right: 0.375rem; }
+.jb-legend .jb-l-need { height: 0; border-top: 2px dashed var(--red); vertical-align: middle; }
+.jb-legend .jb-l-three { background: #b9cfab; }
+
+@media (hover: hover) {
+  .jb-bill:hover .jb-est { display: block; }
+  .jb-bill:hover:not(.has-note, .is-noting) .jb-note-btn { display: grid; }
+  .jb .line:hover { background: rgba(255, 255, 255, 0.35); }
+}
+
+@media (min-width: 900px) {
+  .jb { margin-top: 0.75rem; padding: 0.375rem 1.5rem 1.5rem; }
+  .jb-tiles { gap: 1rem; }
+  .jb-t-num { font-size: 2rem; }
+}
+
+@container jb (min-width: 44rem) {
+  .jb-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Rows go to columns once a page has the width: Who, Per paycheck, Per month; and Bill,
+   Billed, How often, Per month, with the per-month column ruled like the pad's money column. */
+@container jb (min-width: 30rem) {
+  .jb-in .jb-cols, .jb-person-main {
+    grid-template-columns: minmax(0, 1fr) 7.5rem var(--jb-month) var(--jb-del);
+    grid-template-areas: "name amt month del";
+  }
+  .jb-in .jb-cols { display: grid; }
+  .jb-person-main > .jb-amt-col { display: flex; }
+  .jb-cols .jb-amt-col, .jb .line .jb-amt-col { border-inline: 1px solid var(--rule-strong); }
+}
+@container jb (min-width: 40rem) {
+  .jb-out .jb-cols, .jb-bill-main {
+    grid-template-columns: 1.5rem minmax(8.5rem, 1fr) 6.75rem 9.5rem var(--jb-month) var(--jb-del);
+    grid-template-areas: "grip name billed every month del";
+  }
+  .jb-out .jb-cols { display: grid; }
+  .jb-billed { width: auto; }
+  .jb-grip { display: grid; }
+  .jb-note-row { padding-left: 1.5rem; }
+  .jb-out .jb-add-row, .jb-out .jb-totals .jb-row { padding-left: 1.5rem; }
+  /* Grip and remove show on the row in use, as on Plan. */
+  .jb-grip, .jb .line .jb-del { visibility: hidden; }
+  .jb .line:is(:hover, :focus-within) :is(.jb-grip, .jb-del), .jb-grip:focus-visible, .jb-del:focus-visible { visibility: visible; }
+}
+
+/* Side by side, the pages split by a double rule like a ledger's facing pages. */
+@container jb (min-width: 62rem) {
+  .jb-spread { grid-template-columns: minmax(24rem, 0.7fr) minmax(36rem, 1.3fr); }
+  .jb-in { padding-right: 1.5rem; border-right: 3px double var(--rule-strong); }
+  .jb-out { padding-left: 1.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
