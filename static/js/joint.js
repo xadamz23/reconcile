@@ -104,7 +104,7 @@
               <input class="jb-cell jb-name" data-f="name" value="${esc(b.name)}" maxlength="100" placeholder="Bill" aria-label="Bill" autocomplete="off">
               <span class="jb-ctl">
                 <button class="jb-est" type="button" aria-pressed="${Boolean(b.estimate)}" title="The amount is a guess">estimate</button>
-                <button class="jb-note-btn" type="button" aria-label="Add a note to ${name}" title="Add a note">${svg("pencil")}</button>
+                <button class="jb-note-btn" type="button"></button>
               </span>
             </span>
             <input class="jb-cell jb-money jb-billed" data-f="cents" inputmode="numeric" autocomplete="off" value="${money(b.cents)}" aria-label="${name}: amount on each bill">
@@ -115,8 +115,25 @@
           <div class="jb-note-row"><input class="jb-cell jb-note" data-f="note" value="${esc(b.note)}" maxlength="200" placeholder="Add a note" aria-label="Note for ${name}" autocomplete="off"></div>
         </div>`;
       }).join("");
+      [...billBox.children].forEach(setNoteBtn);
       if (focus != null) billBox.children[focus]?.querySelector(`[data-f="${field}"]`)?.focus();
       lock();
+    }
+
+    // A bill's note stays out of the list until asked for. A bill with one shows a note icon
+    // (the note is its tooltip) that opens and closes it; one without shows a pencil on hover
+    // or focus that opens an empty note to type in.
+    function setNoteBtn(row) {
+      const b = state.bills[row.dataset.i];
+      const btn = row.querySelector(".jb-note-btn");
+      const name = b.name || "this bill";
+      const note = (b.note || "").trim();
+      const open = row.classList.contains("is-noting");
+      row.classList.toggle("has-note", Boolean(note));
+      btn.innerHTML = svg(note ? "doc" : "pencil");
+      btn.title = note || "Add a note";
+      btn.setAttribute("aria-label", note ? `${open ? "Hide" : "Show"} the note for ${name}` : `Add a note to ${name}`);
+      btn.setAttribute("aria-expanded", open);
     }
 
     function totals() {
@@ -337,7 +354,7 @@
       const person = e.target.closest(".jb-person");
       const item = person ? state.deposits[person.dataset.i] : state.bills[e.target.closest(".jb-bill").dataset.i];
       item[f] = e.target.value;
-      if (f === "note") e.target.closest(".jb-bill").classList.toggle("has-note", Boolean(e.target.value.trim()));
+      if (e.target.closest(".jb-bill")) setNoteBtn(e.target.closest(".jb-bill"));
       changed();
     });
 
@@ -381,7 +398,7 @@
         if (i === state.bills.length - 1) addBill();
         else {
           const next = billBox.children[i + 1];
-          if (f === "note") next.classList.add("is-noting");
+          if (f === "note") { next.classList.add("is-noting"); setNoteBtn(next); }
           next.querySelector(`[data-f="${f}"]`).focus();
         }
         return;
@@ -421,10 +438,15 @@
       if (e.target.dataset.f === "cents" && e.inputType !== "insertFromPaste") e.preventDefault();
     });
 
-    // A note opened with the pencil folds away again if it's left empty.
+    // A note opened with the pencil folds away again if it's left empty (unless focus went to
+    // its own button, whose click closes it anyway). One with text stays open until its icon
+    // closes it.
     root.addEventListener("focusout", (e) => {
       if (e.target.dataset.f !== "note" || e.target.value.trim()) return;
-      e.target.closest(".jb-bill").classList.remove("is-noting");
+      const row = e.target.closest(".jb-bill");
+      if (row.contains(e.relatedTarget) && e.relatedTarget.matches(".jb-note-btn")) return;
+      row.classList.remove("is-noting");
+      setNoteBtn(row);
     });
 
     // --- Adding, removing, undo ---
@@ -490,8 +512,10 @@
       const noteBtn = e.target.closest(".jb-note-btn");
       if (noteBtn) {
         const row = noteBtn.closest(".jb-bill");
-        row.classList.add("is-noting");
-        row.querySelector('[data-f="note"]').focus();
+        const open = row.classList.toggle("is-noting");
+        setNoteBtn(row);
+        // A new note takes the cursor; an existing one is just shown, with focus left on the icon.
+        if (open && !row.classList.contains("has-note")) row.querySelector('[data-f="note"]').focus();
         return;
       }
       const del = e.target.closest(".jb-del");

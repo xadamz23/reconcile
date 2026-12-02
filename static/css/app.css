@@ -1661,7 +1661,7 @@ button.mark:hover .icon { border-color: var(--dep); }
   background: linear-gradient(to right, transparent, var(--row-bg) 1.25rem);
 }
 .jb-ctl > * { pointer-events: auto; }
-.jb-bill:focus-within .jb-ctl, .jb-ctl:has(.jb-est[aria-pressed="true"]) { display: flex; }
+.jb-bill:is(:focus-within, .has-note) .jb-ctl, .jb-ctl:has(.jb-est[aria-pressed="true"]) { display: flex; }
 .jb-name:focus + .jb-ctl { opacity: 0; pointer-events: none; }
 .jb-name:focus + .jb-ctl > * { pointer-events: none; }
 .jb-est {
@@ -1672,9 +1672,11 @@ button.mark:hover .icon { border-color: var(--dep); }
 .jb-est[aria-pressed="true"] { display: block; border-color: var(--rule-strong); color: var(--ink-soft); font-style: italic; }
 .jb-est:hover { border-color: var(--rule-strong); }
 .jb-bill:focus-within .jb-est { display: block; }
-.jb-bill:focus-within:not(.has-note, .is-noting) .jb-note-btn { visibility: visible; }
+.jb-bill:is(:focus-within, .has-note) .jb-note-btn { visibility: visible; }
+.jb-bill.has-note .jb-note-btn, .jb-note-btn[aria-expanded="true"] { color: var(--pen); }
+.jb-note-btn[aria-expanded="true"] { background: rgba(31, 79, 163, 0.1); border-radius: 0.375rem; }
 .jb-note-row { display: none; padding-bottom: 0.25rem; }
-.jb-bill:is(.has-note, .is-noting) .jb-note-row { display: block; }
+.jb-bill.is-noting .jb-note-row { display: block; }
 .jb-note { height: 1.875rem; font-size: 0.9375rem; color: var(--ink-soft); }
 .jb-bill.is-dragging { opacity: 0.4; }
 .jb-bill.drop-before::before, .jb-bill.drop-after::after { content: ""; position: absolute; left: 0; right: 0; height: 2px; background: var(--pen); }
@@ -1720,7 +1722,7 @@ button.mark:hover .icon { border-color: var(--dep); }
 @media (hover: hover) {
   .jb-bill:hover .jb-ctl { display: flex; }
   .jb-bill:hover .jb-est { display: block; }
-  .jb-bill:hover:not(.has-note, .is-noting) .jb-note-btn { visibility: visible; }
+  .jb-bill:hover .jb-note-btn { visibility: visible; }
   .jb .line:hover { --row-bg: #f4f7ef; background: var(--row-bg); } /* the paper lifted 35% toward white */
 }
 
