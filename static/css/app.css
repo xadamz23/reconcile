@@ -1706,7 +1706,7 @@ body.jb-pop-open :is(.jb-tile-wrap, .jb-toast), body.jb-pop-open :is(.jb-tile-wr
 .jb-big .jb-num { font-size: 1.25rem; font-weight: 800; }
 .jb-soft .jb-label, .jb-totals .jb-soft .jb-num { color: var(--ink-faint); font-weight: 500; }
 .jb-cushion .jb-amt-col { position: relative; width: var(--jb-month); }
-.jb-cushion .jb-money { font-weight: 700; border-bottom: 1px dashed var(--rule-strong); cursor: text; }
+.jb-cushion .jb-money { font-weight: 700; cursor: text; }
 /* The pencil sits in the remove column beside the cushion, the one amount among the totals you set. */
 .jb-cushion-edit {
   position: absolute; right: calc(-1 * var(--jb-del)); top: 0; bottom: 0; width: var(--jb-del);
