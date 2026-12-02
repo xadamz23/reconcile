@@ -620,6 +620,9 @@
     if (!pop) return;
     pop.hidden = !open;
     btn.setAttribute("aria-expanded", open);
+    // While it's open the rest of the page doesn't react to the mouse (see .jb-pop-open in
+    // app.css). On body, whose class a boosted page swap replaces, so it can't outlive the page.
+    document.body.classList.toggle("jb-pop-open", open);
     if (open) pop.focus();
   }
   document.addEventListener("keydown", (e) => {
