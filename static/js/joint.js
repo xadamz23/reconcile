@@ -539,15 +539,15 @@
       asking = null;
       undoState = structuredClone(state);
       const i = Number(line.dataset.i);
+      // Nothing takes focus afterwards: putting the cursor in the next row's name read as
+      // being asked to edit it.
       if (line.classList.contains("jb-person")) {
         const [gone] = state.deposits.splice(i, 1);
         renderPeople();
-        (peopleBox.children[Math.min(i, state.deposits.length - 1)]?.querySelector('[data-f="name"]') || $("jb-add-person")).focus();
         toast(`Removed ${gone.name || "a person"}`);
       } else {
         const [gone] = state.bills.splice(i, 1);
-        renderBills(state.bills.length ? Math.min(i, state.bills.length - 1) : null);
-        if (!state.bills.length) $("jb-add-bill").focus();
+        renderBills();
         toast(`Removed ${gone.name || "a bill"}`);
       }
       totals();
