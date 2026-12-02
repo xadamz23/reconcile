@@ -592,10 +592,28 @@
     setPop(false);
     document.getElementById("jb-verdict-btn").focus();
   }, true);
-  document.addEventListener("pointerdown", (e) => {
+  // A click outside only closes the panel: it's swallowed, so it can't also press a button,
+  // focus a field or start a drag underneath. Captured on window to get in before anything.
+  let swallowing = false;
+  let swallowTimer;
+  window.addEventListener("pointerdown", (e) => {
     const pop = document.getElementById("jb-pop");
-    if (pop && !pop.hidden && !e.target.closest(".jb-tile-wrap")) setPop(false);
-  });
+    if (!pop || pop.hidden || e.target.closest(".jb-tile-wrap")) return;
+    setPop(false);
+    swallowing = true;
+    clearTimeout(swallowTimer);
+    swallowTimer = setTimeout(() => { swallowing = false; }, 1000); // a press that never became a click
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+  for (const type of ["mousedown", "mouseup", "dragstart", "click"]) {
+    window.addEventListener(type, (e) => {
+      if (!swallowing) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (type === "click") swallowing = false;
+    }, true);
+  }
 
   function init() {
     const root = document.getElementById("jb");
