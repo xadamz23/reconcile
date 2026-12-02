@@ -1614,7 +1614,9 @@ button.mark:hover .icon { border-color: var(--dep); }
 .jb .jb-del .icon { width: 1rem; height: 1rem; }
 .jb-grip { grid-area: grip; display: none; cursor: grab; justify-self: center; }
 .jb .jb-grip .icon, .jb .jb-note-btn .icon { width: 0.95rem; height: 0.95rem; }
-.jb-note-btn { display: none; flex: none; width: 1.75rem; height: 1.75rem; }
+/* The pencil always keeps its place, empty when it isn't showing, so estimate tags line up
+   down the column whether or not a row is hovered or already has a note. */
+.jb-note-btn { flex: none; width: 1.75rem; height: 1.75rem; visibility: hidden; }
 .jb-note-btn:hover { color: var(--pen); }
 
 /* Coming in: name, per paycheck and remove on one line (per month joins them at width),
@@ -1670,7 +1672,7 @@ button.mark:hover .icon { border-color: var(--dep); }
 .jb-est[aria-pressed="true"] { display: block; border-color: var(--rule-strong); color: var(--ink-soft); font-style: italic; }
 .jb-est:hover { border-color: var(--rule-strong); }
 .jb-bill:focus-within .jb-est { display: block; }
-.jb-bill:focus-within:not(.has-note, .is-noting) .jb-note-btn { display: grid; }
+.jb-bill:focus-within:not(.has-note, .is-noting) .jb-note-btn { visibility: visible; }
 .jb-note-row { display: none; padding-bottom: 0.25rem; }
 .jb-bill:is(.has-note, .is-noting) .jb-note-row { display: block; }
 .jb-note { height: 1.875rem; font-size: 0.9375rem; color: var(--ink-soft); }
@@ -1718,7 +1720,7 @@ button.mark:hover .icon { border-color: var(--dep); }
 @media (hover: hover) {
   .jb-bill:hover .jb-ctl { display: flex; }
   .jb-bill:hover .jb-est { display: block; }
-  .jb-bill:hover:not(.has-note, .is-noting) .jb-note-btn { display: grid; }
+  .jb-bill:hover:not(.has-note, .is-noting) .jb-note-btn { visibility: visible; }
   .jb .line:hover { --row-bg: #f4f7ef; background: var(--row-bg); } /* the paper lifted 35% toward white */
 }
 
