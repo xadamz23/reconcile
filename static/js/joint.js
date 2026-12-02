@@ -181,6 +181,9 @@
       const diff = typical - need;
       const people = state.deposits.length;
       const each = checks ? Math.ceil(need / checks / 100) * 100 : 0; // whole dollars, rounded up
+      // When you put in different amounts, the fix raises everyone by the same amount, so
+      // whoever puts in more still does: the shortfall over the month's paychecks, rounded up.
+      const add = checks && diff < 0 ? Math.ceil(-diff / checks / 100) * 100 : 0;
       const same = people > 0 && state.deposits.every((p) => p.cents === state.deposits[0].cents);
       const now = same ? state.deposits[0].cents : null;
 
@@ -199,7 +202,9 @@
       else if (same) pp.textContent = dollars(now);
       else pp.innerHTML = state.deposits.map((p, i) =>
         `<span class="jb-split"><span>${esc(p.name) || `Person ${i + 1}`}</span><b>${dollars(p.cents)}</b></span>`).join("");
-      $("jb-t-pp-cap").textContent = !people ? "" : diff < 0 ? `${dollars(each)} would cover it` : "covers a typical month";
+      $("jb-t-pp-cap").textContent = !people ? ""
+        : diff >= 0 ? "covers a typical month"
+        : same ? `${dollars(each)} would cover it` : `${dollars(add)} more each would cover it`;
 
       $("jb-p-in").textContent = money(typical);
       $("jb-p-need").textContent = `−${money(need)}`;
@@ -216,10 +221,15 @@
         fix.textContent = "Add each of you under Coming in to see whether the deposits cover the bills.";
       } else if (diff < 0) {
         head.innerHTML = `<span class="jb-out-ink">Short ${dollars(diff)}</span> in a typical month.`;
-        fix.innerHTML = `To cover it, deposit <strong>${dollars(each)} each</strong> per paycheck` +
-          (same ? `, ${dollars(each - now)} more than now.` : ".");
-        apply.textContent = `Use ${dollars(each)} each`;
-        apply.dataset.each = each;
+        if (same) {
+          fix.innerHTML = `To cover it, deposit <strong>${dollars(each)} each</strong> per paycheck, ${dollars(each - now)} more than now.`;
+          apply.textContent = `Use ${dollars(each)} each`;
+          Object.assign(apply.dataset, { mode: "set", cents: each });
+        } else {
+          fix.innerHTML = `To cover it, add <strong>${dollars(add)}</strong> to each of your deposits per paycheck, so whoever puts in more still does.`;
+          apply.textContent = `Add ${dollars(add)} to each`;
+          Object.assign(apply.dataset, { mode: "add", cents: add });
+        }
       } else {
         head.innerHTML = diff === 0
           ? `<span class="jb-in-ink">Covered</span>, to the cent, in a typical month.`
@@ -540,11 +550,14 @@
         return;
       }
       if (e.target.closest("#jb-apply")) {
-        const each = Number($("jb-apply").dataset.each);
-        state.deposits.forEach((p) => { p.cents = each; });
+        const { mode, cents } = $("jb-apply").dataset;
+        const amount = Number(cents);
+        undoState = structuredClone(state);
+        state.deposits.forEach((p) => { p.cents = Math.min(MAX_CENTS, mode === "add" ? p.cents + amount : amount); });
         renderPeople();
         totals();
         changed();
+        toast(mode === "add" ? `Added ${dollars(amount)} to each deposit` : `Set each deposit to ${dollars(amount)}`);
         return;
       }
       if (e.target.closest("#jb-verdict-btn")) setPop($("jb-pop").hidden);
@@ -622,7 +635,8 @@
   let swallowTimer;
   window.addEventListener("pointerdown", (e) => {
     const pop = document.getElementById("jb-pop");
-    if (!pop || pop.hidden || e.target.closest(".jb-tile-wrap")) return;
+    // The toast's Undo is left alone too, so Use can be undone with the panel still open.
+    if (!pop || pop.hidden || e.target.closest(".jb-tile-wrap, .jb-toast")) return;
     setPop(false);
     swallowing = true;
     clearTimeout(swallowTimer);

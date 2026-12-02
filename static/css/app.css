@@ -1527,6 +1527,10 @@ button.mark:hover .icon { border-color: var(--dep); }
 .jb-out-ink { color: var(--red); }
 .jb-num { font-variant-numeric: lining-nums; text-align: right; font-weight: 700; }
 
+/* The page's Undo toast (app.js's .toast, made in joint.js) hides with the hidden attribute,
+   which .toast's display would otherwise override. */
+.jb-toast[hidden] { display: none; }
+
 .jb-saved { display: flex; justify-content: flex-end; align-items: center; gap: 0.25rem; min-height: 1.5rem; font-size: 0.8125rem; color: var(--ink-faint); }
 .jb-saved .icon { width: 0.95rem; height: 0.95rem; }
 .jb-saved.is-done { color: var(--ok); }
