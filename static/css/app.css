@@ -1619,13 +1619,28 @@ body.jb-pop-open :is(.jb-tile-wrap, .jb-toast), body.jb-pop-open :is(.jb-tile-wr
   border: 0; background: none; color: var(--ink-faint);
 }
 .jb-del { grid-area: del; justify-self: center; }
-/* "Remove House? Remove / Cancel", laid over the row that × was pressed in. */
+/* "Remove Hulu? $22.00 a month comes off the bills. Cancel / Remove": a small card under the
+   row, pointing at the × that opened it (above the row when there's no room below). The row
+   is tinted while it asks. */
 .jb-person-main, .jb-bill-main { position: relative; }
+.jb .line.is-asking > .jb-row { background: #f8ebe7; }
+.jb .line.is-asking, .jb .line.is-asking:hover { --row-bg: #f8ebe7; } /* the fade behind the estimate tag and note button */
+.jb .line.is-asking .jb-del { visibility: visible; color: var(--red); }
 .jb-confirm {
-  position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; gap: 0.5rem;
-  padding: 0 0.375rem 0 0.625rem; background: var(--paper-hi); box-shadow: inset 0 0 0 1.5px var(--red);
+  position: absolute; right: 0.25rem; top: calc(100% + 0.5rem); z-index: 5; width: 17rem; max-width: calc(100vw - 2rem);
+  display: flex; flex-direction: column; padding: 0.75rem 0.875rem 0.875rem; text-align: left;
+  background: var(--paper-hi); border: 1px solid var(--rule-strong); border-radius: 0.5rem;
+  box-shadow: 0 6px 18px rgb(28 38 32 / 0.16);
 }
-.jb-confirm > span { margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jb-confirm::before {
+  content: ""; position: absolute; right: 0.6875rem; top: -0.45rem; width: 0.8rem; height: 0.8rem;
+  background: var(--paper-hi); border-left: 1px solid var(--rule-strong); border-top: 1px solid var(--rule-strong); transform: rotate(45deg);
+}
+.jb-confirm.is-above { top: auto; bottom: calc(100% + 0.5rem); }
+.jb-confirm.is-above::before { top: auto; bottom: -0.45rem; transform: rotate(225deg); }
+.jb-confirm-q { font-size: 0.9375rem; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.jb-confirm-sub { margin-top: 0.125rem; font-size: 0.8125rem; color: var(--ink-faint); }
+.jb-confirm-acts { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.75rem; }
 .jb-confirm button { flex: none; height: 2rem; padding: 0 0.875rem; border-radius: 0.375rem; font-size: 0.875rem; font-weight: 700; }
 .jb-confirm-yes { border: 0; background: var(--red); color: #fff; }
 .jb-confirm-yes:hover { background: #911c13; }

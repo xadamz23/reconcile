@@ -497,9 +497,11 @@
       changed();
     }
 
-    // Removing asks first: × turns its row into "Remove House? Remove / Cancel". Cancel, Esc,
+    // Removing asks first: × opens a small card pointing at it, "Remove Hulu? $22.00 a month
+    // comes off the bills. Cancel / Remove", and tints the row. Cancel, Esc, pressing × again,
     // or a click or Tab anywhere else leaves it be. The Undo toast still follows a removal.
     let asking = null;
+    let againDel = null; // the × pressed to close its own question, so its click doesn't reopen it
 
     function askRemove(del) {
       cancelRemove();
@@ -507,22 +509,30 @@
       const isPerson = line.classList.contains("jb-person");
       const item = (isPerson ? state.deposits : state.bills)[Number(line.dataset.i)];
       const label = item.name || (isPerson ? "this person" : "this bill");
+      const stake = isPerson
+        ? `Their ${money(item.cents * SCHED[item.schedule].typical)} a month comes out of the deposits.`
+        : `${money(perMonth(item))} a month comes off the bills.`;
       asking = document.createElement("div");
       asking.className = "jb-confirm";
       asking.setAttribute("role", "group");
       asking.setAttribute("aria-label", `Remove ${label}?`);
-      asking.innerHTML = `<span>Remove <strong>${esc(label)}</strong>?</span>` +
-        '<button class="jb-confirm-yes" type="button">Remove</button><button class="jb-confirm-no" type="button">Cancel</button>';
+      asking.innerHTML = `<strong class="jb-confirm-q">Remove ${esc(label)}?</strong><span class="jb-confirm-sub">${esc(stake)}</span>` +
+        '<span class="jb-confirm-acts"><button class="jb-confirm-no" type="button">Cancel</button><button class="jb-confirm-yes" type="button">Remove</button></span>';
+      line.classList.add("is-asking");
       del.closest(".jb-row").append(asking);
+      // Below the row, or above it when there's no room below.
+      const box = asking.getBoundingClientRect();
+      if (box.bottom > innerHeight - 8 && box.height + 16 < del.getBoundingClientRect().top) asking.classList.add("is-above");
       asking.querySelector(".jb-confirm-yes").focus();
     }
 
     function cancelRemove(refocus) {
       if (!asking) return;
-      const del = asking.parentElement?.querySelector(".jb-del");
+      const line = asking.closest(".line");
+      line?.classList.remove("is-asking");
       asking.remove();
       asking = null;
-      if (refocus) del?.focus();
+      if (refocus) line?.querySelector(".jb-del")?.focus();
     }
 
     function remove(line) {
@@ -547,7 +557,10 @@
     // A press outside the question, or Tab away from it, cancels. Not on focusout alone:
     // Safari doesn't focus a button on click, so Remove would lose focus before its click.
     document.addEventListener("pointerdown", (e) => {
-      if (asking && !asking.contains(e.target)) cancelRemove();
+      if (!asking || asking.contains(e.target)) return;
+      const del = e.target.closest?.(".jb-del");
+      againDel = del && del.closest(".line") === asking.closest(".line") ? del : null;
+      cancelRemove();
     }, true);
     root.addEventListener("focusout", (e) => {
       if (asking?.contains(e.target) && e.relatedTarget && !asking.contains(e.relatedTarget)) cancelRemove();
@@ -603,7 +616,9 @@
       }
       const del = e.target.closest(".jb-del");
       if (del) {
-        askRemove(del);
+        if (del === againDel) del.focus();
+        else askRemove(del);
+        againDel = null;
         return;
       }
       if (e.target.closest("#jb-apply")) {
