@@ -510,6 +510,10 @@
     $("jb-add-person").addEventListener("click", addPerson);
 
     root.addEventListener("click", (e) => {
+      if (e.target.closest(".jb-cushion-edit")) {
+        $("jb-cushion").focus();
+        return;
+      }
       const est = e.target.closest(".jb-est");
       if (est) {
         const b = state.bills[est.closest(".jb-bill").dataset.i];

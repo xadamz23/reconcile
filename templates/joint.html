@@ -81,7 +81,7 @@
           <div class="jb-add-row"><button class="jb-add" type="button" id="jb-add-bill">{{ icon('plus') }}Add bill</button></div>
           <div class="jb-totals jb-out-totals">
             <div class="jb-row jb-sub"><span class="jb-label" id="jb-bill-count">Bills</span><span class="jb-amt-col"><span class="jb-num" id="jb-out-bills"></span></span></div>
-            <div class="jb-row jb-cushion"><label class="jb-label" for="jb-cushion">Cushion</label><span class="jb-amt-col"><input class="jb-cell jb-money" id="jb-cushion" data-f="cents" inputmode="numeric" autocomplete="off"></span></div>
+            <div class="jb-row jb-cushion"><label class="jb-label" for="jb-cushion">Cushion</label><span class="jb-amt-col"><input class="jb-cell jb-money" id="jb-cushion" data-f="cents" inputmode="numeric" autocomplete="off">{# A hint that the cushion, unlike the totals around it, is yours to set. The field itself is the tab stop. #}<button class="jb-cushion-edit" type="button" tabindex="-1" aria-hidden="true" title="Change the cushion">{{ icon('pencil') }}</button></span></div>
             <div class="jb-row jb-sub jb-big"><span class="jb-label">Bills + cushion</span><span class="jb-amt-col"><span class="jb-num" id="jb-out-need"></span></span></div>
           </div>
         </section>

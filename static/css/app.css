@@ -1705,8 +1705,15 @@ body.jb-pop-open :is(.jb-tile-wrap, .jb-toast), body.jb-pop-open :is(.jb-tile-wr
 .jb-big .jb-label { color: var(--ink); font-size: 1.0625rem; font-weight: 800; }
 .jb-big .jb-num { font-size: 1.25rem; font-weight: 800; }
 .jb-soft .jb-label, .jb-totals .jb-soft .jb-num { color: var(--ink-faint); font-weight: 500; }
-.jb-cushion .jb-amt-col { width: var(--jb-month); }
-.jb-cushion .jb-money { font-weight: 700; border-bottom: 1px dashed var(--rule-strong); }
+.jb-cushion .jb-amt-col { position: relative; width: var(--jb-month); }
+.jb-cushion .jb-money { font-weight: 700; border-bottom: 1px dashed var(--rule-strong); cursor: text; }
+/* The pencil sits in the remove column beside the cushion, the one amount among the totals you set. */
+.jb-cushion-edit {
+  position: absolute; right: calc(-1 * var(--jb-del)); top: 0; bottom: 0; width: var(--jb-del);
+  display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--ink-faint);
+}
+.jb .jb-cushion-edit .icon { width: 0.95rem; height: 0.95rem; }
+.jb-cushion:hover .jb-cushion-edit, .jb-cushion:focus-within .jb-cushion-edit { color: var(--pen); }
 
 /* The next 12 months: a bar of what goes in each month against a dashed line at bills +
    cushion, with how far over or short above each. Months with an extra paycheck are darker. */
