@@ -102,8 +102,10 @@
             <button class="jb-grip" type="button" draggable="true" aria-label="Move ${name} (Alt+Up or Alt+Down)">${svg("grip")}</button>
             <span class="jb-name-cell">
               <input class="jb-cell jb-name" data-f="name" value="${esc(b.name)}" maxlength="100" placeholder="Bill" aria-label="Bill" autocomplete="off">
-              <button class="jb-est" type="button" aria-pressed="${Boolean(b.estimate)}" title="The amount is a guess">estimate</button>
-              <button class="jb-note-btn" type="button" aria-label="Add a note to ${name}" title="Add a note">${svg("pencil")}</button>
+              <span class="jb-ctl">
+                <button class="jb-est" type="button" aria-pressed="${Boolean(b.estimate)}" title="The amount is a guess">estimate</button>
+                <button class="jb-note-btn" type="button" aria-label="Add a note to ${name}" title="Add a note">${svg("pencil")}</button>
+              </span>
             </span>
             <input class="jb-cell jb-money jb-billed" data-f="cents" inputmode="numeric" autocomplete="off" value="${money(b.cents)}" aria-label="${name}: amount on each bill">
             <select class="jb-cell jb-select jb-every" data-f="every" aria-label="How often ${name} is billed">${options}</select>
@@ -173,7 +175,13 @@
       $("jb-t-diff").textContent = `${diff < 0 ? "−" : "+"}${dollars(diff)}`;
       $("jb-t-diff").className = `jb-t-num ${diff < 0 ? "jb-out-ink" : "jb-in-ink"}`;
       $("jb-t-diff-cap").textContent = diff < 0 ? "short in a typical month" : "to spare in a typical month";
-      $("jb-t-pp").textContent = !people ? "—" : same ? dollars(now) : "Varies";
+      // When you put in different amounts, each person's, so the tile still says what goes in.
+      const pp = $("jb-t-pp");
+      pp.classList.toggle("is-split", people > 0 && !same);
+      if (!people) pp.textContent = "—";
+      else if (same) pp.textContent = dollars(now);
+      else pp.innerHTML = state.deposits.map((p, i) =>
+        `<span class="jb-split"><span>${esc(p.name) || `Person ${i + 1}`}</span><b>${dollars(p.cents)}</b></span>`).join("");
       $("jb-t-pp-cap").textContent = !people ? "" : diff < 0 ? `${dollars(each)} would cover it` : "covers a typical month";
 
       $("jb-p-in").textContent = money(typical);

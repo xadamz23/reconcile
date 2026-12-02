@@ -1543,6 +1543,11 @@ button.mark:hover .icon { border-color: var(--dep); }
 .jb-t-num { margin-top: 0.125rem; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: lining-nums; }
 .jb-t-cap { display: flex; flex-wrap: wrap; gap: 0.125rem 0.625rem; margin-top: 0.25rem; font-size: 0.8125rem; color: var(--ink-faint); }
 .jb-tile-wrap { position: relative; min-width: 0; }
+/* Different amounts per person: a line each, name then amount, in place of the one figure. */
+.jb-t-num.is-split { display: grid; gap: 0.125rem; width: 100%; margin-top: 0.25rem; font-size: 1.0625rem; letter-spacing: 0; line-height: 1.3; }
+.jb-split { display: flex; justify-content: space-between; gap: 0.75rem; min-width: 0; }
+.jb-split > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--ink-soft); }
+.jb-split > b { font-weight: 800; }
 .jb-tile.is-trigger { width: 100%; height: 100%; cursor: pointer; transition: border-color 150ms; }
 .jb-tile.is-trigger:hover, .jb-tile.is-trigger[aria-expanded="true"] { border-color: var(--pen); }
 .jb-more { display: inline-flex; align-items: center; gap: 0.125rem; color: var(--pen); font-weight: 700; }
@@ -1638,14 +1643,27 @@ button.mark:hover .icon { border-color: var(--dep); }
   grid-template-columns: minmax(0, 1fr) auto var(--jb-del);
   grid-template-areas: "name month del" "every billed .";
 }
-.jb-name-cell { grid-area: name; display: flex; align-items: center; min-width: 0; }
+.jb-name-cell { grid-area: name; position: relative; display: flex; align-items: center; min-width: 0; }
 .jb-bill .jb-name { flex: 1; font-weight: 600; }
 .jb-billed { grid-area: billed; width: 7.5rem; color: var(--ink-soft); }
 .jb-bill.is-monthly .jb-billed { color: var(--ink-faint); }
 .jb-every { grid-area: every; }
 .jb-bill .jb-num, .jb-out-totals .jb-num, .jb-cushion .jb-money { color: var(--red); }
+/* The estimate tag and note pencil float over the end of the name, on a fade into the row's
+   paper, so showing them on hover or focus never reflows the name. They step aside while
+   the name is being typed in (still reachable by Tab), and a set estimate tag always shows. */
+.jb .line { --row-bg: var(--paper); }
+.jb-ctl {
+  position: absolute; top: 0; right: 0; bottom: 0; display: none; align-items: center; gap: 0.125rem;
+  padding: 0 0.25rem 0 1.25rem; pointer-events: none;
+  background: linear-gradient(to right, transparent, var(--row-bg) 1.25rem);
+}
+.jb-ctl > * { pointer-events: auto; }
+.jb-bill:focus-within .jb-ctl, .jb-ctl:has(.jb-est[aria-pressed="true"]) { display: flex; }
+.jb-name:focus + .jb-ctl { opacity: 0; pointer-events: none; }
+.jb-name:focus + .jb-ctl > * { pointer-events: none; }
 .jb-est {
-  display: none; flex: none; margin-right: 0.25rem; padding: 0.0625rem 0.4375rem;
+  display: none; flex: none; padding: 0.0625rem 0.4375rem;
   border: 1px solid transparent; border-radius: 999px; background: none;
   color: var(--ink-faint); font-size: 0.75rem; font-weight: 600;
 }
@@ -1698,9 +1716,10 @@ button.mark:hover .icon { border-color: var(--dep); }
 .jb-legend .jb-l-three { background: #b9cfab; }
 
 @media (hover: hover) {
+  .jb-bill:hover .jb-ctl { display: flex; }
   .jb-bill:hover .jb-est { display: block; }
   .jb-bill:hover:not(.has-note, .is-noting) .jb-note-btn { display: grid; }
-  .jb .line:hover { background: rgba(255, 255, 255, 0.35); }
+  .jb .line:hover { --row-bg: #f4f7ef; background: var(--row-bg); } /* the paper lifted 35% toward white */
 }
 
 @media (min-width: 900px) {
