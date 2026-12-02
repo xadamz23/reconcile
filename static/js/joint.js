@@ -385,6 +385,11 @@
     });
 
     root.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && e.target.closest(".jb-confirm")) {
+        e.stopPropagation(); // nothing else for app.js's Esc to close
+        cancelRemove(true);
+        return;
+      }
       const f = e.target.dataset.f;
       const bill = e.target.closest(".jb-bill");
 
@@ -492,6 +497,62 @@
       changed();
     }
 
+    // Removing asks first: × turns its row into "Remove House? Remove / Cancel". Cancel, Esc,
+    // or a click or Tab anywhere else leaves it be. The Undo toast still follows a removal.
+    let asking = null;
+
+    function askRemove(del) {
+      cancelRemove();
+      const line = del.closest(".line");
+      const isPerson = line.classList.contains("jb-person");
+      const item = (isPerson ? state.deposits : state.bills)[Number(line.dataset.i)];
+      const label = item.name || (isPerson ? "this person" : "this bill");
+      asking = document.createElement("div");
+      asking.className = "jb-confirm";
+      asking.setAttribute("role", "group");
+      asking.setAttribute("aria-label", `Remove ${label}?`);
+      asking.innerHTML = `<span>Remove <strong>${esc(label)}</strong>?</span>` +
+        '<button class="jb-confirm-yes" type="button">Remove</button><button class="jb-confirm-no" type="button">Cancel</button>';
+      del.closest(".jb-row").append(asking);
+      asking.querySelector(".jb-confirm-yes").focus();
+    }
+
+    function cancelRemove(refocus) {
+      if (!asking) return;
+      const del = asking.parentElement?.querySelector(".jb-del");
+      asking.remove();
+      asking = null;
+      if (refocus) del?.focus();
+    }
+
+    function remove(line) {
+      asking = null;
+      undoState = structuredClone(state);
+      const i = Number(line.dataset.i);
+      if (line.classList.contains("jb-person")) {
+        const [gone] = state.deposits.splice(i, 1);
+        renderPeople();
+        (peopleBox.children[Math.min(i, state.deposits.length - 1)]?.querySelector('[data-f="name"]') || $("jb-add-person")).focus();
+        toast(`Removed ${gone.name || "a person"}`);
+      } else {
+        const [gone] = state.bills.splice(i, 1);
+        renderBills(state.bills.length ? Math.min(i, state.bills.length - 1) : null);
+        if (!state.bills.length) $("jb-add-bill").focus();
+        toast(`Removed ${gone.name || "a bill"}`);
+      }
+      totals();
+      changed();
+    }
+
+    // A press outside the question, or Tab away from it, cancels. Not on focusout alone:
+    // Safari doesn't focus a button on click, so Remove would lose focus before its click.
+    document.addEventListener("pointerdown", (e) => {
+      if (asking && !asking.contains(e.target)) cancelRemove();
+    }, true);
+    root.addEventListener("focusout", (e) => {
+      if (asking?.contains(e.target) && e.relatedTarget && !asking.contains(e.relatedTarget)) cancelRemove();
+    });
+
     function addBill() {
       state.bills.push({ name: "", cents: 0, every: 1, estimate: false, note: "" });
       renderBills(state.bills.length - 1);
@@ -532,25 +593,17 @@
         if (open && !row.classList.contains("has-note")) row.querySelector('[data-f="note"]').focus();
         return;
       }
+      if (e.target.closest(".jb-confirm-yes")) {
+        remove(e.target.closest(".line"));
+        return;
+      }
+      if (e.target.closest(".jb-confirm-no")) {
+        cancelRemove(true);
+        return;
+      }
       const del = e.target.closest(".jb-del");
       if (del) {
-        undoState = structuredClone(state);
-        const person = del.closest(".jb-person");
-        if (person) {
-          const i = Number(person.dataset.i);
-          const [gone] = state.deposits.splice(i, 1);
-          renderPeople();
-          (peopleBox.children[Math.min(i, state.deposits.length - 1)]?.querySelector('[data-f="name"]') || $("jb-add-person")).focus();
-          toast(`Removed ${gone.name || "a person"}`);
-        } else {
-          const i = Number(del.closest(".jb-bill").dataset.i);
-          const [gone] = state.bills.splice(i, 1);
-          renderBills(state.bills.length ? Math.min(i, state.bills.length - 1) : null);
-          if (!state.bills.length) $("jb-add-bill").focus();
-          toast(`Removed ${gone.name || "a bill"}`);
-        }
-        totals();
-        changed();
+        askRemove(del);
         return;
       }
       if (e.target.closest("#jb-apply")) {
