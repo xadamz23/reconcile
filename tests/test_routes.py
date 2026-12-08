@@ -104,7 +104,7 @@ def test_edit_form_and_update(ready):
     ready.post("/txn", data={"sign": "-", "amount": "8", "payee": "Goodwill", "date": "2026-10-17"}, headers=HX)
     tid = repo.list_txns(conn_of(ready), q="Goodwill")[0]["id"]
     r = ready.get(f"/txn/{tid}/edit", headers=HX)
-    assert 'value="8.00"' in r.text and 'class="save-amt" type="submit"' in r.text
+    assert 'value="8.00"' in r.text and 'class="save-amt" type="submit"' in r.text and 'class="txn-del"' in r.text
     assert 'name="verified"' not in r.text
     ready.post(f"/txn/{tid}", data={"sign": "-", "amount": "9", "payee": "Goodwill", "date": "2026-10-17"},
                headers=HX)
@@ -124,7 +124,7 @@ def test_reconciled_edit_shows_lock(ready):
     opening = repo.list_txns(conn_of(ready), show_reconciled=True)[-1]
     r = ready.get(f"/txn/{opening['id']}/edit", headers=HX)
     assert "Edit anyway" in r.text
-    assert "Delete transaction" not in r.text  # opening balance can't be deleted
+    assert 'class="txn-del"' not in r.text  # opening balance can't be deleted
 
 
 def test_delete(ready):

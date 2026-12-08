@@ -11,11 +11,6 @@
       <label class="pill-radio sign-opt sign-pay"><input type="radio" name="sign" value="-" {{ 'checked' if form.sign == '-' }} :disabled="locked"><span>Payment</span></label>
       <label class="pill-radio sign-opt sign-dep"><input type="radio" name="sign" value="+" {{ 'checked' if form.sign == '+' }} :disabled="locked"><span>Deposit</span></label>
     </div>
-    {% if txn and not txn.is_opening %}
-    <button class="icon-btn danger" type="button" hx-post="/txn/{{ txn.id }}/delete" hx-target="#panel-body"
-            hx-confirm="Delete {{ txn.payee }} for {{ txn.amount_cents | money(signed=false) }}? This can't be undone."
-            aria-label="Delete transaction" :disabled="locked">{{ icon('trash') }}</button>
-    {% endif %}
   </div>
 
   {% if reconciled %}
@@ -58,11 +53,15 @@
     {# Added from the reconcile screen: it's on the statement, so it starts ticked. #}
     <input type="hidden" name="verified" value="1">
     {% endif %}
-  </fieldset>
 
-  {# Floats at the bottom right (sticky), so it sits just above the keyboard. It names the
-     amount and takes the payment/deposit colour, and hides while payee suggestions are open. #}
-  <div class="save-dock">
-    <button class="save-amt" type="submit" :disabled="locked">{{ icon('check') }}<span>Save</span> <span class="save-amt-n" x-text="saveAmt"></span></button>
-  </div>
+    {# Under the note, in the fieldset, so the reconciled lock disables them too. Save names
+       the amount and takes the payment/deposit colour. #}
+    <div class="txn-actions">
+      {% if txn and not txn.is_opening %}
+      <button class="txn-del" type="button" hx-post="/txn/{{ txn.id }}/delete" hx-target="#panel-body"
+              hx-confirm="Delete {{ txn.payee }} for {{ txn.amount_cents | money(signed=false) }}? This can't be undone.">{{ icon('trash') }}Delete</button>
+      {% endif %}
+      <button class="save-amt" type="submit">{{ icon('check') }}<span>Save</span> <span class="save-amt-n" x-text="saveAmt"></span></button>
+    </div>
+  </fieldset>
 </form>
