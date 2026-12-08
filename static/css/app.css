@@ -1264,12 +1264,6 @@ button.mark:hover .icon { border-color: var(--dep); }
      fixed tab bar would sit on top of it while typing. Date inputs open a picker
      instead of the keyboard, so they keep the bar. */
   body:has(input:not([type="radio"], [type="checkbox"], [type="date"]):focus, textarea:focus) :is(.tabbar, .fab) { display: none; }
-  /* While Payee has focus, the sheet scrolls it up under the bar (payeeBox.lift in
-     app.js) so its suggestions get the whole height above the keyboard. The padding
-     gives the sheet room to scroll that far, and the list grows to reach the
-     keyboard (100dvh shrinks with it, see interactive-widget). */
-  .form-fields:has(.payee-field :focus) { padding-bottom: 100dvh; }
-  .payee-field .suggest { max-height: max(10rem, calc(100dvh - var(--safe-t) - 9.5rem)); }
   /* The transaction sheet, tightened so more of it fits above the keyboard: each label
      sits inside its box, the gaps halve, and the note starts one line tall and grows.
      Not the bill forms (they share .txn-form) or the desktop drawer. */
