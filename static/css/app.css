@@ -1270,6 +1270,22 @@ button.mark:hover .icon { border-color: var(--dep); }
      keyboard (100dvh shrinks with it, see interactive-widget). */
   .form-fields:has(.payee-field :focus) { padding-bottom: 100dvh; }
   .payee-field .suggest { max-height: max(10rem, calc(100dvh - var(--safe-t) - 9.5rem)); }
+  /* The transaction sheet, tightened so more of it fits above the keyboard: each label
+     sits inside its box, the gaps halve, and the note starts one line tall and grows.
+     Not the bill forms (they share .txn-form) or the desktop drawer. */
+  .txn-form:not(.bill-form) .form-fields { gap: 0.625rem; padding-top: 0.75rem; }
+  .txn-form:not(.bill-form) .field > .field-label {
+    position: absolute; z-index: 1; left: calc(0.875rem + 1px); top: 0.4375rem;
+    font-size: 0.6875rem; font-weight: 650; line-height: 1.2; letter-spacing: 0.04em;
+    text-transform: uppercase; color: var(--text-faint); pointer-events: none;
+  }
+  .txn-form:not(.bill-form) .field > .glass-input { padding-top: 1.375rem; padding-bottom: 0.4375rem; }
+  .txn-form:not(.bill-form) .field-row .field { grid-template-rows: auto; }
+  .txn-form:not(.bill-form) .field-row .glass-input { height: auto; }
+  .txn-form:not(.bill-form) .field-big .amount-input { padding-top: 1.25rem; padding-bottom: 0.125rem; }
+  .txn-form:not(.bill-form) .field-big .dollar { font-size: 1.375rem; }
+  .txn-form:not(.bill-form) .field-big input { font-size: 1.75rem; }
+  .txn-form:not(.bill-form) textarea { field-sizing: content; max-height: 8rem; resize: none; }
   /* Toasts clear the register's + too. */
   body:has(.fab) .toast { bottom: calc(var(--fab-b) + var(--fab) + 0.75rem); }
   .rec-actions { width: 100%; }
