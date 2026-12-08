@@ -1,7 +1,8 @@
 {% from "_icons.html" import icon %}
 {% set reconciled = txn and txn.status == 'reconciled' %}
 <form class="txn-form" hx-post="{{ '/txn/%d' % txn.id if txn else '/txn' }}" hx-target="#panel-body"
-      x-data="{ locked: {{ 'true' if reconciled else 'false' }} }" novalidate>
+      x-data='{ locked: {{ "true" if reconciled else "false" }}, amt: {{ form.amount | tojson }},
+                get saveAmt() { const n = Number(this.amt); return n ? "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "" } }' novalidate>
   <div class="panel-bar">
     <button class="icon-btn" type="button" data-panel-close aria-label="Close">{{ icon('close') }}</button>
     <h2 class="visually-hidden">{{ 'Edit transaction' if txn else 'New transaction' }}</h2>
@@ -15,7 +16,6 @@
             hx-confirm="Delete {{ txn.payee }} for {{ txn.amount_cents | money(signed=false) }}? This can't be undone."
             aria-label="Delete transaction" :disabled="locked">{{ icon('trash') }}</button>
     {% endif %}
-    <button class="icon-btn save" type="submit" :disabled="locked" aria-label="Save" title="Save">{{ icon('save') }}</button>
   </div>
 
   {% if reconciled %}
@@ -31,7 +31,7 @@
       <span class="field-label">Amount</span>
       <span class="amount-input glass-input"><span class="dollar" aria-hidden="true">$</span>
         <input name="amount" value="{{ form.amount }}" inputmode="numeric" data-cents autocomplete="off" placeholder="0.00"
-               x-ref="amount" {% if not txn %}data-autofocus{% endif %} required></span>
+               x-ref="amount" @input="$nextTick(() => amt = $el.value)" {% if not txn %}data-autofocus{% endif %} required></span>
       {% if errors.amount %}<span class="field-error">{{ errors.amount }}</span>{% endif %}
     </label>
 
@@ -60,4 +60,9 @@
     {% endif %}
   </fieldset>
 
+  {# Floats at the bottom right (sticky), so it sits just above the keyboard. It names the
+     amount and takes the payment/deposit colour, and hides while payee suggestions are open. #}
+  <div class="save-dock">
+    <button class="save-amt" type="submit" :disabled="locked">{{ icon('check') }}<span>Save</span> <span class="save-amt-n" x-text="saveAmt"></span></button>
+  </div>
 </form>

@@ -110,6 +110,8 @@
     e.preventDefault();
     const negative = signed(e.target) && Boolean(m[1]);
     setCents(e.target, centsFromDigits((m[2] || "") + (m[3] || "").padEnd(2, "0"), negative));
+    // Let listeners on the field (the Save pill's amount) see it. Reformatting is a no-op.
+    e.target.dispatchEvent(new Event("input", { bubbles: true }));
   });
 
   // Clicking Payment/Deposit leaves focus where it was (usually the amount), so typing
