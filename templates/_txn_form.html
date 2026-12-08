@@ -4,7 +4,12 @@
       x-data="{ locked: {{ 'true' if reconciled else 'false' }} }" novalidate>
   <div class="panel-bar">
     <button class="icon-btn" type="button" data-panel-close aria-label="Close">{{ icon('close') }}</button>
-    <h2>{{ 'Edit transaction' if txn else 'New transaction' }}</h2>
+    <h2 class="visually-hidden">{{ 'Edit transaction' if txn else 'New transaction' }}</h2>
+    {# In the bar, outside the fieldset, so the radios carry the lock themselves. #}
+    <div class="sign pill-group glass" role="radiogroup" aria-label="Type">
+      <label class="pill-radio sign-opt sign-pay"><input type="radio" name="sign" value="-" {{ 'checked' if form.sign == '-' }} :disabled="locked"><span>Payment</span></label>
+      <label class="pill-radio sign-opt sign-dep"><input type="radio" name="sign" value="+" {{ 'checked' if form.sign == '+' }} :disabled="locked"><span>Deposit</span></label>
+    </div>
     {% if txn and not txn.is_opening %}
     <button class="icon-btn danger" type="button" hx-post="/txn/{{ txn.id }}/delete" hx-target="#panel-body"
             hx-confirm="Delete {{ txn.payee }} for {{ txn.amount_cents | money(signed=false) }}? This can't be undone."
@@ -22,11 +27,6 @@
   {% endif %}
 
   <fieldset class="form-fields" :disabled="locked">
-    <div class="sign pill-group glass" role="radiogroup" aria-label="Type">
-      <label class="pill-radio sign-opt sign-pay"><input type="radio" name="sign" value="-" {{ 'checked' if form.sign == '-' }}><span>Payment</span></label>
-      <label class="pill-radio sign-opt sign-dep"><input type="radio" name="sign" value="+" {{ 'checked' if form.sign == '+' }}><span>Deposit</span></label>
-    </div>
-
     <label class="field field-big{{ ' has-error' if errors.amount }}">
       <span class="field-label">Amount</span>
       <span class="amount-input glass-input"><span class="dollar" aria-hidden="true">$</span>
